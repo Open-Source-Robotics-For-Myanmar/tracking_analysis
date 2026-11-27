@@ -1,0 +1,3 @@
+Best RMSE (normal): q=0.1, r=25.0, RMSE=0.421064
+Worst RMSE (normal): q=1.0, r=0.25, RMSE=0.862919
+At q=0.01,r=1: RMSE normal=0.479117
