@@ -1,0 +1,21 @@
+SORT parameter sweep - identical detections.csv in every run
+
+config        min_iou  max_age  q      r     rows  RMSE_all  RMSE_det  IDsw  false_tracks  match_rate
+------------  -------  -------  -----  ----  ----  --------  --------  ----  ------------  ----------
+default       0.3      5        0.01   1.0   54    1.251769  1.257362  0     0             0.9000    
+min_iou=0.1   0.1      5        0.01   1.0   54    1.089028  1.118399  0     0             0.9000    
+min_iou=0.5   0.5      5        0.01   1.0   26    3.370909  3.164996  2     8             0.3000    
+max_age=1     0.3      1        0.01   1.0   47    1.296560  1.300532  1     0             0.7833    
+max_age=3     0.3      3        0.01   1.0   49    1.291576  1.300532  1     0             0.8167    
+max_age=10    0.3      10       0.01   1.0   54    1.251769  1.257362  0     0             0.9000    
+q=0.001 r=1   0.3      5        0.001  1.0   54    1.081727  1.066791  0     0             0.9000    
+q=0.1 r=1     0.3      5        0.1    1.0   54    1.584980  1.598248  0     0             0.9000    
+q=0.001 r=25  0.3      5        0.001  25.0  54    1.327176  1.192179  0     0             0.9000    
+q=0.01 r=25   0.3      5        0.01   25.0  54    1.286264  1.151412  0     0             0.9000    
+q=0.1 r=25    0.3      5        0.1    25.0  54    1.204553  1.125632  0     0             0.9000    
+
+RMSE_all includes occlusion predictions; RMSE_det excludes them.
+References:
+- ./sort_testing/results/detections.csv
+- ./sort_testing/results/sweep.csv
+- ./sort_testing/scripts/sort_runner.py

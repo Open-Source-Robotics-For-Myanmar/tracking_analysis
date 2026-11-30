@@ -106,9 +106,93 @@ Detection မရှိတဲ့ frame တွေမှာ update မလုပ်�
 - **Association** — ဒီမှာ single target ဖြစ်လို့ မရှိသေးဘူး။ SORT မှာ IoU matrix နဲ့ Hungarian assignment အဖြစ် ထည့်မယ်။
 - **ReID feature** — DeepSORT မှာ appearance descriptor အဖြစ် နောက်မှ ထည့်မယ်။
 
-## $\color{red}{\text{နောက်တစ်ဆင့်}}$
+## $\color{red}{\text{SORT ခွဲခြမ်းစိတ်ဖြာမှု}}$
 
-`./tracker_list.md` အတိုင်း နောက်တစ်ခုက SORT။ Detector အပြောင်းအလဲကို KF ရဲ့ ခန့်မှန်းချက်နဲ့ ရောမှားမိမှာကြောင့် detection တစ်စုတည်းကို cache လုပ်ပြီး KF နဲ့ SORT နှစ်ခုလုံးကို အတူတူ ကျွေးရမယ်။ ရလဒ်တွေကို ဒီဖိုင်ထဲပဲ ဆက်ရေးပါ။
+ဒီအပိုင်းက Kalman Filter ကို association နဲ့ track lifecycle နဲ့ တွဲပြီး စမ်းထားတာပါ။ အသေးစိတ် အဆင့်ဆင့် ပြန်ကြည့်ချင်ရင် `./README/05_sort_analysis_report.md` ကို ဖတ်ပါ။
+
+- ဖိုင်: `./README/00_all_tracker_benchmark.md`
+- Script: `./sort_testing/scripts/make_detections.py`, `./sort_testing/scripts/sort_associate.py`, `./sort_testing/scripts/sort_track.py`, `./sort_testing/scripts/sort_runner.py`, `./sort_testing/scripts/sort_baseline.py`, `./sort_testing/scripts/sort_metrics.py`, `./sort_testing/scripts/sort_sweep.py`
+- ရလဒ်: `./sort_testing/results/`
+
+### $\color{cyan}{\text{ရည်ရွယ်ချက်}}$
+
+- KF တစ်ခုတည်းကနေ SORT (prediction → association → update) သို့ တိုးချဲ့ဖို့။
+- Detection တစ်စုတည်းကို KF, SORT, no-KF baseline တွေကို အတူတူ ကျွေးပြီး KF ရဲ့ အကျိုးကို ခွဲထုတ်ဖို့။
+- `min_iou`, `max_age`, `q` နဲ့ `r` ပြောင်းလဲမှုက RMSE, ID switch, false track တွေကို ဘယ်လိုသက်ရောက်လဲ ရှာဖို့။
+
+### $\color{cyan}{\text{ဒေတာနှင့် Run နည်း}}$
+
+Frame ၃၀၊ seed 42, measurement sigma 1.5။ Target A က `(5,5)` ကနေ velocity `(0.8,0.3)`၊ target B က `(25,12)` ကနေ `(-0.5,0.6)`။ B က frame ၁၂–၁၆ မှာ detection မရှိဘူး။ Frame ၅ တိုင်းမှာ false positive တစ်ခု ပါတယ်။ `detections.csv` ထဲမှာ ground-truth ID မပါဘူး။ အဖြေကို `ground_truth.csv` မှာသာ သိမ်းတယ်။
+
+```bash
+cd "$HOME/Desktop/Yu Y's Bookshelf/tracking_analysis"
+# create or source virtual env
+python3 -m venv sort_testing/.venv
+source sort_testing/.venv/bin/activate
+export PYTHONPATH=""
+```
+
+```bash
+# CLI
+python3 sort_testing/scripts/clear_outputs_directory.py
+python3 sort_testing/scripts/make_detections.py
+python3 sort_testing/scripts/sort_associate.py
+python3 sort_testing/scripts/sort_track.py
+python3 sort_testing/scripts/sort_runner.py
+python3 sort_testing/scripts/sort_baseline.py
+python3 sort_testing/scripts/sort_metrics.py sort_testing/results/tracks.csv sort_testing/results/sort_summary.txt
+python3 sort_testing/scripts/sort_metrics.py sort_testing/results/baseline_tracks.csv sort_testing/results/baseline_summary.txt
+python3 sort_testing/scripts/sort_sweep.py
+deactivate
+```
+
+### $\color{cyan}{\text{KF SORT နှင့် no-KF baseline}}$
+
+| အခြေအနေ | KF SORT | No-KF baseline |
+|---|---|---|
+| RMSE (output အားလုံး) | 1.251769 | 2.102751 |
+| RMSE (detection ရှိတဲ့ frame ပဲ) | 1.257362 | 2.000927 |
+| ID switch | 0 | 2 |
+| False track | 0 | 6 |
+| နောက်ဆုံး mapping | A→1, B→2 | A→8, B→2 |
+
+`tracks.csv` မှာ ID ၂ ရဲ့ နေရာ — frame ၁၁ မှာ `(20.82,17.33)`, frame ၁၆ မှာ `(18.64,20.39)`, frame ၁၇ မှာ `(17.99,20.76)`။ Baseline မှာတော့ frame ၁၁ နဲ့ ၁၆ နှစ်ခုလုံး `(20.97,18.72)` တူနေတယ် — နောက်ဆုံး detection ကိုပဲ ကိုင်ထားလို့ဖြစ်တယ်။ ဒါက prediction ရဲ့ အကျိုးကို ပြတယ်။
+
+### $\color{cyan}{\text{Parameter sweep}}$
+
+`./sort_testing/results/sweep.csv` ထဲမှာ configuration ၁၁ ခု အပြည့်ရှိတယ်။
+
+| config | RMSE all | RMSE detected | IDsw | false | match rate |
+|---|---|---|---|---|---|
+| default (iou .3, age 5, q .01, r 1) | 1.251769 | 1.257362 | 0 | 0 | 0.9000 |
+| min_iou=0.1 | 1.089028 | 1.118399 | 0 | 0 | 0.9000 |
+| min_iou=0.5 | 3.370909 | 3.164996 | 2 | 8 | 0.3000 |
+| max_age=1 | 1.296560 | 1.300532 | 1 | 0 | 0.7833 |
+| max_age=3 | 1.291576 | 1.300532 | 1 | 0 | 0.8167 |
+| max_age=10 | 1.251769 | 1.257362 | 0 | 0 | 0.9000 |
+| q=0.001 r=1 | 1.081727 | 1.066791 | 0 | 0 | 0.9000 |
+| q=0.1 r=1 | 1.584980 | 1.598248 | 0 | 0 | 0.9000 |
+| q=0.001 r=25 | 1.327176 | 1.192179 | 0 | 0 | 0.9000 |
+| q=0.01 r=25 | 1.286264 | 1.151412 | 0 | 0 | 0.9000 |
+| q=0.1 r=25 | 1.204553 | 1.125632 | 0 | 0 | 0.9000 |
+
+- `min_iou=0.1` က RMSE ကို 1.089028 အထိ လျှော့ပေမယ့် ID switch နဲ့ false track မရှိဘူး။
+- `min_iou=0.5` က အလွန်တင်းလို့ output ၂၆ ကြောင်းပဲ ထွက်ပြီး IDsw ၂, false track ၈ ဖြစ်တယ်။
+- `max_age=5` က ၅-frame gap အတွက် လုံလောက်တယ်။ ၁ သို့ ၃ ဆို switch ဖြစ်တယ်၊ ၁၀ က ၅ နဲ့ အတူတူ။
+- `q=0.001, r=1` က အကောင်းဆုံး (all 1.081727, detected 1.066791)။ `q=0.1` က noise ကို အလွန်ယုံတယ်။
+- `r=25` က detected-frame RMSE ကို ကောင်းစေပေမယ့် occlusion အတွင်းက နောက်ကျလို့ all-row RMSE ပိုဆိုးတယ်။ Kalman sweep က တွေ့ခဲ့တဲ့ ညှိယူမှုနဲ့ အတူတူ။
+
+### $\color{cyan}{\text{AI ထည့်သွင်းနိုင်သော နေရာများ}}$
+
+- **Detector** — `./sort_testing/results/detections.csv` နေရာမှာ တကယ့် YOLO / YOLOX output ထည့်လို့ရတယ်။
+- **Association** — `./sort_testing/scripts/sort_associate.py` ထဲက IoU cost ကို ReID similarity နဲ့ လဲလို့ရတယ်။
+- **Motion model** — `./sort_testing/scripts/sort_track.py` ထဲက `TrackKF` ကို constant acceleration သို့ ပြောင်းလို့ရတယ်။
+- **Update policy** — `min_iou` gate နဲ့ `max_age` ကို adaptive လုပ်လို့ရတယ်။
+- **ReID feature** — DeepSORT မှာ appearance descriptor အဖြစ် နောက်မှ ထည့်မယ်။
+
+### $\color{red}{\text{နောက်တစ်ဆင့်}}$
+
+`./tracker_list.md` အတိုင်း နောက်တစ်ခုက ByteTrack။ Detection တစ်စုတည်းကိုပဲ ကျွေးရမယ်။ `min_iou=0.1` နဲ့ `q=0.001, r=1` ပေါင်းထားတဲ့ configuration ကို မ run ရသေးဘူး — future work အဖြစ် မှတ်ထားပါ။ HOTA, IDF1, MOTA စတဲ့ MOT metric အပြည့်အစုံလည်း လိုသေးတယ်။
 
 ## $\color{red}{\text{References}}$
 
@@ -120,5 +204,20 @@ References:
 - `./kalman_filter_testing/results/kalman_summary.txt`
 - `./kalman_filter_testing/results/kalman_trace.csv`
 - `./kalman_filter_testing/results/qr_sweep.csv`
+- `./sort_testing/scripts/make_detections.py`
+- `./sort_testing/scripts/sort_associate.py`
+- `./sort_testing/scripts/sort_track.py`
+- `./sort_testing/scripts/sort_runner.py`
+- `./sort_testing/scripts/sort_baseline.py`
+- `./sort_testing/scripts/sort_metrics.py`
+- `./sort_testing/scripts/sort_sweep.py`
+- `./sort_testing/results/tracks.csv`
+- `./sort_testing/results/baseline_tracks.csv`
+- `./sort_testing/results/sort_summary.txt`
+- `./sort_testing/results/baseline_summary.txt`
+- `./sort_testing/results/sweep.csv`
+- `./sort_testing/results/sweep_summary.txt`
+- `./README/05_sort_analysis_report.md`
 - `./tracker_list.md`
 - [Welch & Bishop, An Introduction to the Kalman Filter](https://www.cs.unc.edu/~welch/media/pdf/kalman_intro.pdf)
+- [Bewley et al., Simple Online and Realtime Tracking](https://arxiv.org/abs/1602.00763)

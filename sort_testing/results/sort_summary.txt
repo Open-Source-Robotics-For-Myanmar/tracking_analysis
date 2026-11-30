@@ -1,0 +1,17 @@
+SORT metrics vs ground truth
+MAX_DIST=5.0
+
+All output rows (occlusion predictions included):
+  GT objects=60 matched=54 match_rate=0.9000
+  RMSE=1.251769  IDsw=0 false_tracks=0
+  final mapping={'A': 1, 'B': 2}
+
+Detected frames only (occlusion predictions excluded):
+  GT objects=55 matched=49 match_rate=0.8909
+  RMSE=1.257362  IDsw=0 false_tracks=0
+  final mapping={'A': 1, 'B': 2}
+
+References:
+- sort_testing/results/tracks.csv
+- ./sort_testing/results/ground_truth.csv
+- ./sort_testing/results/detections.csv
